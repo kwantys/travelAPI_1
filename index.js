@@ -20,7 +20,7 @@ const handleError = (res, err, status = 500, message = 'Internal Server Error') 
 };
 
 app.get('/health', (req, res) => {
-    res.status(200).send('OK');
+    res.status(200).json({ status: 'healthy', api_version: '1.0' });
 });
 
 const isValidNumber = (val) => {
@@ -154,6 +154,21 @@ app.post('/api/travel-plans', async (req, res) => {
             return res.status(400).json({ error: 'Validation error' });
         }
         handleError(res, err, 400, 'Validation error');
+    }
+});
+
+app.get('/api/travel-plans', async (req, res) => {
+    try {
+        const result = await query(
+            `SELECT id, title, to_char(start_date, 'YYYY-MM-DD') as start_date,
+                    to_char(end_date, 'YYYY-MM-DD') as end_date, budget, currency, is_public
+             FROM travel_plans ORDER BY id`
+        );
+
+        const parsedResult = parseBudgetToNumber(result.rows);
+        res.status(200).json(parsedResult);
+    } catch (err) {
+        handleError(res, err, 500);
     }
 });
 
